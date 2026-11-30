@@ -1,6 +1,8 @@
 package patient.config;
 
 import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Properties;
@@ -9,7 +11,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 
 public final class Database {
-    private static final JdbcTemplate JDBC = createJdbcTemplate();
+    private static volatile JdbcTemplate jdbc;
 
     private Database() {}
 
@@ -26,7 +28,17 @@ public final class Database {
 
     private static Properties loadConfiguration() {
         Properties properties = new Properties();
-        String configuredPath = System.getenv("DB_CONFIG_FILE");
+        String configuredPath = System.getProperty("patient.db.config");
+        if (configuredPath == null || configuredPath.isBlank()) configuredPath = System.getenv("DB_CONFIG_FILE");
+        if (configuredPath == null || configuredPath.isBlank()) {
+            // The local build records the external file location, never its credentials.
+            try (InputStream location = Database.class.getResourceAsStream("/database-config-path.txt")) {
+                if (location != null) configuredPath = new String(location.readAllBytes(), StandardCharsets.UTF_8).strip();
+            } catch (IOException e) {
+                throw new IllegalStateException("Cannot read database configuration location", e);
+            }
+        }
+        if (configuredPath != null && configuredPath.isBlank()) configuredPath = null;
         Path path = Path.of(configuredPath == null ? "src/main/.env" : configuredPath);
         if (configuredPath == null && !Files.exists(path)) return properties;
         try {
@@ -59,6 +71,13 @@ public final class Database {
     }
 
     public static JdbcTemplate jdbc() {
-        return JDBC;
+        JdbcTemplate result = jdbc;
+        if (result == null) {
+            synchronized (Database.class) {
+                result = jdbc;
+                if (result == null) jdbc = result = createJdbcTemplate();
+            }
+        }
+        return result;
     }
 }

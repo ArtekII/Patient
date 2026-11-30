@@ -3,7 +3,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 
 # Définition des variables
-APP_NAME="TestAutumn"
+APP_NAME="Patients"
 SRC_DIR="src/main/java"
 WEB_DIR="src/main/webapp"
 RESC_DIR="src/main/resources"
@@ -19,7 +19,7 @@ mkdir -p $BUILD_DIR/WEB-INF/classes
 
 # Compilation des fichiers Java avec le JAR des Servlets
 find $SRC_DIR -name "*.java" > sources.txt
-javac -parameters -cp "$LIB_DIR/*" -d "$BUILD_DIR/WEB-INF/classes" @sources.txt
+"${JAVA_HOME:+$JAVA_HOME/bin/}javac" --release 21 -parameters -cp "$LIB_DIR/*" -d "$BUILD_DIR/WEB-INF/classes" @sources.txt
 
 
 
@@ -35,9 +35,15 @@ done
 
 cp -r $RESC_DIR/* $BUILD_DIR/WEB-INF/classes/
 
+# Keep credentials outside the WAR; record their local absolute file location.
+if [[ -f "src/main/.env" ]]; then
+    realpath "src/main/.env" > "$BUILD_DIR/WEB-INF/classes/database-config-path.txt"
+fi
+
+
 # Générer le fichier .war dans le dossier build
 cd $BUILD_DIR || exit
-jar -cvf $APP_NAME.war *
+"${JAVA_HOME:+$JAVA_HOME/bin/}jar" -cf $APP_NAME.war *
 cd ..
 
 # Build without deploying when requested.

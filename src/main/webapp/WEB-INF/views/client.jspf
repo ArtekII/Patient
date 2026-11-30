@@ -1,0 +1,31 @@
+<script>
+'use strict';
+const base = document.body.dataset.base;
+let csrfToken = '';
+async function api(path, values) {
+    const options = {credentials: 'same-origin', headers: {'Accept': 'application/json'}};
+    if (values !== undefined) {
+        options.method = 'POST';
+        options.body = new URLSearchParams({...values, csrfToken});
+    }
+    let response;
+    try { response = await fetch(base + path, options); }
+    catch (_) { throw new Error('Connexion impossible. Vérifiez votre connexion et réessayez.'); }
+    let body;
+    try { body = await response.json(); }
+    catch (_) { throw new Error('Le serveur n’a pas pu traiter la demande. Veuillez réessayer.'); }
+    if (!response.ok || !body.success) {
+        if (response.status === 401 && document.body.dataset.page === 'patients') {
+            window.location.assign(base + '/login');
+        }
+        throw new Error(body.error || (response.status === 403 ? 'Accès refusé. Actualisez la page et réessayez.' : 'La demande a échoué. Veuillez réessayer.'));
+    }
+    return body.data;
+}
+async function loadToken() { csrfToken = (await api('/auth/csrf')).csrfToken; }
+function notice(element, message, error = true) {
+    element.textContent = message;
+    element.classList.toggle('error', error);
+    element.hidden = !message;
+}
+</script>
