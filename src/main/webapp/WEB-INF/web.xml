@@ -9,7 +9,7 @@ version="2.4">
 
     <context-param>
         <param-name>controller</param-name>
-        <param-value>test.controller</param-value>
+        <param-value>patient.controller</param-value>
     </context-param>
 
      <context-param>
