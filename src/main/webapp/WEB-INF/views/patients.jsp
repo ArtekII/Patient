@@ -3,7 +3,7 @@
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Patients · Patient</title>
 <%@ include file="styles.jspf" %>
 </head>
-<body data-base="${pageContext.request.contextPath}" data-page="patients">
+<body data-base="${pageContext.request.contextPath}" data-page="patients" data-qr-base="${qrCodeBaseUrl}">
 <header class="topbar"><div class="brand"><span class="brand-mark" aria-hidden="true">+</span> Patient</div><div class="right"><span class="muted role-label">Administration</span><button id="logout" type="button" disabled>Se déconnecter</button></div></header>
 <main class="shell">
     <div class="page-heading"><div><span class="eyebrow">Dossiers patients</span><h1>Vos patients</h1><p class="muted">Gardez les coordonnées et les informations de vos patients à jour.</p></div><button id="add" class="primary" type="button" disabled>+ Ajouter un patient</button></div>
@@ -31,7 +31,13 @@
         <div class="dialog-actions"><button type="button" data-close="editor">Annuler</button><button class="primary" id="save" type="submit">Créer le patient</button></div>
     </form>
 </dialog>
-<dialog id="details" aria-labelledby="details-title"><div class="dialog-heading"><h2 id="details-title">Détails du patient</h2><button class="close" data-close="details" type="button" aria-label="Fermer les détails du patient">×</button></div><dl id="patient-details"></dl><div class="dialog-actions"><button type="button" data-close="details">Fermer</button></div></dialog>
+<dialog id="details" aria-labelledby="details-title"><div class="dialog-heading"><h2 id="details-title">Détails du patient</h2><button class="close" data-close="details" type="button" aria-label="Fermer les détails du patient">×</button></div><dl id="patient-details"></dl>
+<section class="patient-qr" aria-labelledby="qr-title">
+    <h3 id="qr-title">QR code du patient</h3>
+    <p id="qr-status" class="muted fine" role="status" aria-live="polite"></p>
+    <div id="qr-image"></div>
+    <a id="qr-link" target="_blank" rel="noopener noreferrer" hidden>Ouvrir l’image du QR code</a>
+</section><div class="dialog-actions"><button type="button" data-close="details">Fermer</button></div></dialog>
 <dialog id="confirmation" aria-labelledby="delete-title"><h2 id="delete-title">Supprimer ce patient ?</h2><p id="delete-description"></p><p class="muted fine">Cette action supprime définitivement le compte du patient. Elle est irréversible.</p><div id="delete-message" class="notice error" role="alert" hidden></div><div class="dialog-actions"><button id="cancel-delete" type="button" data-close="confirmation">Annuler</button><button class="primary danger" id="confirm-delete" type="button">Supprimer le patient</button></div></dialog>
 <%@ include file="client.jspf" %>
 <script>
@@ -92,7 +98,34 @@ function showDetails(patient) {
         const term = document.createElement('dt'); term.textContent = label;
         const detail = document.createElement('dd'); detail.textContent = value || '—'; $('patient-details').append(term,detail);
     }
+    showPatientQrCode(patient);
     $('details').showModal();
+}
+function showPatientQrCode(patient) {
+    const container = $('qr-image');
+    const status = $('qr-status');
+    const link = $('qr-link');
+    container.replaceChildren(); link.hidden = true; link.removeAttribute('href');
+    status.hidden = false;
+    status.textContent = 'Chargement du QR code…';
+    const root = document.body.dataset.qrBase;
+    if (!root) { status.textContent = 'QR code non disponible.'; return; }
+    const url = root.replace(/\/+$/, '') + '/' + patient.id + '/qrcode/' + patient.id + '-qrcode.jpeg';
+    const image = document.createElement('img');
+    image.alt = 'QR code du patient ' + patient.prenom + ' ' + patient.nom;
+    image.width = 240; image.height = 240; image.hidden = true;
+    image.onload = () => {
+        if (!image.isConnected) return;
+        image.hidden = false; status.hidden = true;
+        link.href = url; link.hidden = false;
+    };
+    image.onerror = () => {
+        if (!image.isConnected) return;
+        image.hidden = true; link.hidden = true; status.hidden = false;
+        status.textContent = 'QR code non disponible. L’image n’a pas encore été générée ou le serveur de fichiers est inaccessible.';
+    };
+    container.append(image);
+    image.src = url;
 }
 function askDelete(patient) {
     deletingId = patient.id; notice($('delete-message'), '');

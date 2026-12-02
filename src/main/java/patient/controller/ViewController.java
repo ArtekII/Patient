@@ -6,6 +6,7 @@ import autumn.annotation.UrlMapping;
 import autumn.mapping.HttpResponse;
 import autumn.mapping.ModelAndView;
 import autumn.mapping.MySession;
+import patient.config.PatientFilesConfig;
 
 @Controller
 public final class ViewController {
@@ -26,6 +27,10 @@ public final class ViewController {
             view.addAttribute("accessDenied", true);
             return new HttpResponse(view).status(403).header("Cache-Control", "no-store");
         }
-        return new HttpResponse(new ModelAndView("patients")).header("Cache-Control", "no-store");
+        ModelAndView view = new ModelAndView("patients");
+        String cdnUrl = PatientFilesConfig.load().filesBaseUrl().toASCIIString();
+        // URI validation excludes HTML delimiters; escape ampersands for the attribute.
+        view.addAttribute("qrCodeBaseUrl", cdnUrl.replace("&", "&amp;"));
+        return new HttpResponse(view).header("Cache-Control", "no-store");
     }
 }
