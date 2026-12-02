@@ -52,4 +52,4 @@ public final class MainQrCode {
     }
 }
 
-// java -Djava.awt.headless=true   -cp 'build/WEB-INF/classes:lib/*' patient.cli.Main
+// java -Djava.awt.headless=true   -cp 'build/WEB-INF/classes:lib/*' patient.cli.MainQrCode
