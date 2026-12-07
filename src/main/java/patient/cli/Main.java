@@ -8,7 +8,7 @@ import patient.qrcode.PatientQrCodeBatch;
 import patient.client.PatientApiClient;
 
 /** Standalone batch: API login, patient retrieval, missing QR generation and logout. */
-public final class MainQrCode {
+public final class Main {
     public static void main(String[] args) {
         int status = run();
         if (status != 0) System.exit(status);
@@ -52,4 +52,4 @@ public final class MainQrCode {
     }
 }
 
-// java -Djava.awt.headless=true   -cp 'build/WEB-INF/classes:lib/*' patient.cli.MainQrCode
+// java -Djava.awt.headless=true   -cp 'build/WEB-INF/classes:lib/*' patient.cli.Main

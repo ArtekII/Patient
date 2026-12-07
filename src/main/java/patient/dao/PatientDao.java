@@ -4,11 +4,21 @@ import java.sql.Date;
 import java.util.List;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
+
+import patient.messaging.PatientCreatedPublisher;
 import patient.model.Patient;
 
 /** Spring JDBC persistence for patient accounts in the existing utilisateur table. */
 public final class PatientDao {
     private final JdbcTemplate jdbc;
+    PatientCreatedPublisher publisher = new PatientCreatedPublisher(
+    "localhost",
+    5672,
+    "/",
+    System.getenv("RABBITMQ_USERNAME"),
+    System.getenv("RABBITMQ_PASSWORD"),
+    "patient.created"
+);
     private static final String COLUMNS = "id, nom, prenom, date_naissance, numero, email";
     private static final RowMapper<Patient> MAPPER = (rs, row) -> new Patient(
         rs.getInt("id"), rs.getString("nom"), rs.getString("prenom"),
@@ -26,9 +36,15 @@ public final class PatientDao {
     }
 
     public Patient create(String nom, String prenom, Date birth, String numero, String email, String hash) {
-        return jdbc.queryForObject("INSERT INTO utilisateur (nom, prenom, date_naissance, numero, email, mot_de_passe_hash, role) "
+        Patient patient = jdbc.queryForObject("INSERT INTO utilisateur (nom, prenom, date_naissance, numero, email, mot_de_passe_hash, role) "
             + "VALUES (?, ?, ?, ?, ?, ?, 'PATIENT') RETURNING " + COLUMNS,
             MAPPER, nom, prenom, birth, numero, email, hash);
+        try {
+            publisher.publish(patient.id());
+        } catch (Exception e) {
+            System.err.println("Erreur lors de la publication du message RabbitMQ : " + e.getMessage());
+        }
+        return patient;
     }
 
     public Patient update(int id, String nom, String prenom, Date birth, String numero, String email) {
